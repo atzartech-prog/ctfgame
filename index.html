@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CTF Puzzler: The Noob Hacker</title>
+  <!-- Share-Tech Mono for authentic terminal feel -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    /* CSS Stylesheet */
+    :root {
+      --neon-pink: #ff007f;
+      --neon-cyan: #00ffcc;
+      --neon-yellow: #ffff00;
+      --neon-green: #39ff14;
+      --bg-dark: #0a0b10;
+      --panel-bg: #12131a;
+      --font-terminal: 'Share Tech Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: #ffffff;
+      font-family: var(--font-terminal);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding: 20px;
+    }
+
+    /* Header styling */
+    header {
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 10px rgba(0, 255, 204, 0.4);
+      margin-bottom: 5px;
+    }
+
+    .subtitle {
+      color: var(--neon-pink);
+      font-size: 1rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    /* Main Split Game Container */
+    #game-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      max-width: 960px;
+      width: 100%;
+      background-color: var(--panel-bg);
+      border: 3px solid var(--neon-pink);
+      box-shadow: 0 0 25px rgba(255, 0, 127, 0.2);
+      border-radius: 8px;
+      padding: 15px;
+    }
+
+    /* Left Side: Game Canvas & HUD */
+    #left-panel {
+      flex: 1 1 580px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hud-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #171822;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      padding: 8px 12px;
+      font-size: 1rem;
+    }
+
+    .hud-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .text-pink { color: var(--neon-pink); }
+    .text-cyan { color: var(--neon-cyan); }
+    .text-yellow { color: var(--neon-yellow); }
+    .text-green { color: var(--neon-green); }
+
+    canvas {
+      background-color: #0d0f14;
+      border: 2px solid var(--neon-cyan);
+      box-shadow: 0 0 15px rgba(0, 255, 204, 0.1);
+      border-radius: 4px;
+      width: 100%;
+      aspect-ratio: 3 / 2;
+    }
+
+    /* Right Side: Command Console */
+    #right-panel {
+      flex: 1 1 300px;
+      display: flex;
+      flex-direction: column;
+      background: #0d0e15;
+      border: 1px solid rgba(0, 255, 204, 0.3);
+      border-radius: 4px;
+      height: 480px;
+    }
+
+    .console-header {
+      background-color: rgba(0, 255, 204, 0.1);
+      color: var(--neon-cyan);
+      font-weight: bold;
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(0, 255, 204, 0.2);
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+    }
+
+    .console-log {
+      flex-grow: 1;
+      padding: 12px;
+      overflow-y: auto;
+      font-size: 0.85rem;
+      line-height: 1.4;
+      color: #a0a5c0;
+    }
+
+    .log-entry {
+      margin-bottom: 6px;
+      word-wrap: break-word;
+    }
+
+    .console-input-row {
+      display: flex;
+      align-items: center;
+      background-color: #171822;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 8px 12px;
+    }
+
+    .console-prompt {
+      color: var(--neon-green);
+      font-weight: bold;
+      margin-right: 8px;
+    }
+
+    #console-input {
+      flex-grow: 1;
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-family: var(--font-terminal);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    /* Screens & Overlays */
+    .screen-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(10, 11, 16, 0.95);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 20;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .overlay-title {
+      font-size: 2.2rem;
+      margin-bottom: 12px;
+      text-shadow: 0 0 10px currentColor;
+    }
+
+    .ascii-art {
+      font-family: monospace;
+      white-space: pre;
+      font-size: 0.6rem;
+      line-height: 1.2;
+      margin-bottom: 20px;
+      color: var(--neon-green);
+      text-shadow: 0 0 5px var(--neon-green);
+    }
+
+    .overlay-btn {
+      background: transparent;
+      color: var(--neon-cyan);
+      border: 2px solid var(--neon-cyan);
+      padding: 10px 24px;
+      font-family: var(--font-terminal);
+      font-weight: bold;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 15px;
+      transition: all 0.2s ease;
+      box-shadow: 0 0 8px rgba(0, 255, 204, 0.3);
+    }
+
+    .overlay-btn:hover {
+      background-color: var(--neon-cyan);
+      color: #000000;
+      box-shadow: 0 0 18px var(--neon-cyan);
+    }
+
+    /* Screen positioning container */
+    #canvas-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
+    /* Instruction text */
+    .instruction-bar {
+      margin-top: 15px;
+      font-size: 0.85rem;
+      color: #7b809a;
+      text-align: center;
+    }
+
+    /* Animation effects */
+    .blink {
+      animation: blink-anim 1.2s infinite steps(1, start);
+    }
+    @keyframes blink-anim {
+      50% { opacity: 0; }
+    }
+
+    /* Scrollbar customization */
+    .console-log::-webkit-scrollbar {
+      width: 6px;
+    }
+    .console-log::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .console-log::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+    }
+    .console-log::-webkit-scrollbar-thumb:hover {
+      background: var(--neon-cyan);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>CTF_PUZZLER</h1>
+    <div class="subtitle">Adventures of the Noob Hacker</div>
+  </header>
+
+  <div id="game-container">
+    
+    <!-- Left Panel: Canvas screen + HUD status -->
+    <div id="left-panel">
+      <div class="hud-bar">
+        <div class="hud-item">
+          <span>HEALTH:</span>
+          <span id="hud-hp" class="text-pink">❤❤❤</span>
+        </div>
+        <div class="hud-item">
+          <span>LEVEL:</span>
+          <span id="hud-level" class="text-cyan">1 / 3</span>
+        </div>
+        <div class="hud-item">
+          <span>TIME:</span>
+          <span id="hud-time" class="text-yellow">60s</span>
+        </div>
+      </div>
+
+      <div id="canvas-wrapper">
+        <canvas id="game-canvas" width="600" height="400"></canvas>
+
+        <!-- Main Screen Overlays (Start, Game Over, Victory) -->
+        <!-- START OVERLAY -->
+        <div id="start-overlay" class="screen-overlay">
+          <div class="ascii-art">
+  _  _   ___    ___    ___    _  _   ___    ___   _  __
+ | || | / _ \  / _ \  | _ )  | || | / _ \  / __| | |/ /
+ | __ || (_) || (_) | | _ \  | __ ||  _  || (__  | ' < 
+ |_||_| \___/  \___/  |___/  |_||_||_| |_| \___| |_|\_\
+          </div>
+          <p style="margin-bottom: 20px; font-size: 1rem; color: #a0a5c0; max-width: 480px;">
+            Pandu "The Noob Hacker" untuk merebut bendera. Kendalikan pergerakan dengan <strong>Tombol Panah</strong> dan gunakan <strong>Mini-Konsol Teks</strong> untuk memanipulasi kode sistem!
+          </p>
+          <button id="btn-start" class="overlay-btn">INITIALIZE INJECTION</button>
+        </div>
+
+        <!-- GAME OVER OVERLAY -->
+        <div id="gameover-overlay" class="screen-overlay" style="display: none;">
+          <h2 class="overlay-title text-pink">SYS_DISCONNECTED</h2>
+          <p style="font-size: 1.1rem; margin-bottom: 20px;" id="gameover-msg">Wah, kamu di-banned oleh admin!</p>
+          <button id="btn-restart" class="overlay-btn">EXPLORE EXPLOIT AGAIN</button>
+        </div>
+
+        <!-- VICTORY OVERLAY -->
+        <div id="victory-overlay" class="screen-overlay" style="display: none;">
+          <div class="ascii-art">
+   ___  ___  _  _  ___  ___    _  _____  ___ 
+  / __|/ _ \| \| |/ __| _ \  /_\|_   _/ __|
+ | (__| (_) | .` | (_ |   / / _ \ | | \__ \
+  \___|\___/|_|\_|\___|_|_\/_/ \_\|_| |___/
+          </div>
+          <h2 class="overlay-title text-green">YOU ARE A LEET HACKER</h2>
+          <p style="font-size: 1rem; color: var(--neon-cyan); margin-bottom: 25px;">
+            Mainframe berhasil dikuasai sepenuhnya. Bendera direbut!
+          </p>
+          <button id="btn-play-again" class="overlay-btn">PLAY AGAIN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel: Code Command Line console -->
+    <div id="right-panel">
+      <div class="console-header">SYSTEM_SHELL_v1.33.7</div>
+      <div id="console-log-area" class="console-log">
+        <div class="log-entry text-green">&gt; Terminal initialized. Awaiting credentials...</div>
+        <div class="log-entry text-yellow">&gt; TIP: Ketik 'HELP' jika otakmu mulai berasap!</div>
+      </div>
+      <div class="console-input-row">
+        <span class="console-prompt">&gt;</span>
+        <input type="text" id="console-input" autocomplete="off" placeholder="Ketik perintah di sini..." disabled>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="instruction-bar">
+    *Tekan <strong>W/A/S/D / Tombol Panah</strong> untuk bergerak. Tekan <strong>Esc</strong> untuk membatalkan fokus konsol.
+  </div>
+
+  <script>
+    // -------------------------------------------------------------
+    // AUDIO SYNTHESIZER (Web Audio API)
+    // -------------------------------------------------------------
+    const sound = {
+      ctx: null,
+      enabled: false,
+      init() {
+        try {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          this.enabled = true;
+        } catch (e) {
+          console.warn("Web Audio API not supported.");
+          this.enabled = false;
+        }
+      },
+      beep(freq, type, duration, volume = 0.08) {
+        if (!this.enabled || !this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        const osc = this.ctx.createOscillator();
+        const gainNode = this.ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        gainNode.gain.setValueAtTime(volume, this.ctx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+        osc.connect(gainNode);
+        gainNode.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + duration);
+      },
+      playMove() {
+        this.beep(500, 'triangle', 0.05, 0.03);
+      },
+      playJump() {
+        this.beep(350, 'sine', 0.15, 0.06);
+        if (this.ctx) {
+          const now = this.ctx.currentTime;
+          // Sweep pitch up
+          setTimeout(() => this.beep(550, 'sine', 0.1, 0.04), 30);
+        }
+      },
+      playDamage() {
+        this.beep(150, 'sawtooth', 0.35, 0.12);
+      },
+      playFlip() {
+        this.beep(400, 'sine', 0.35, 0.08);
+        setTimeout(() => this.beep(800, 'sine', 0.25, 0.08), 80);
+      },
+      playScan() {
+        this.beep(600, 'triangle', 0.4, 0.06);
+        setTimeout(() => this.beep(900, 'triangle', 0.2, 0.04), 150);
+      },
+      playWin() {
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+        notes.forEach((note, idx) => {
+          setTimeout(() => this.beep(note, 'sine', 0.25, 0.08), idx * 80);
+        });
+      },
+      playLose() {
+        const notes = [300, 240, 180, 120];
+        notes.forEach((note, idx) => {
+          setTimeout(() => this.beep(note, 'sawtooth', 0.3, 0.1), idx * 120);
+        });
+      }
+    };
+
+    // -------------------------------------------------------------
+    // GAME CORE CONFIGURATIONS
+    // -------------------------------------------------------------
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const CELL_SIZE = 40;
+    const GRID_COLS = 15; // 600px width
+    const GRID_ROWS = 10; // 400px height
+
+    // Game states
+    let gameState = 'start'; // start, playing, gameover, victory
+    let level = 1;
+    let health = 3;
+    let timer = 60;
+    let timerInterval = null;
+
+    // Controls
+    let keys = {};
+    
+    // Player structure
+    let player = {
+      x: 50,
+      y: 300,
+      width: 28,
+      height: 28,
+      vx: 0,
+      vy: 0,
+      speed: 3.5,
+      jumpForce: 9.0,
+      gravityDir: 1, // 1 = down, -1 = up
+      onGround: false,
+      blinkTimer: 0,
+      blinking: false,
+      lastDir: 1 // 1 = right, -1 = left
+    };
+
+    // Level map grid definitions
+    // 0 = Empty, 1 = Wall, 2 = Secret Hidden Block, 3 = Switch Plate, 4 = Laser Gate
+    let gridMap = [];
+    let flag = { x: 520, y: 320, width: 30, height: 35, waveTimer: 0 };
+    let virusEnemies = [];
+    let lasers = [];
+
+    // Puzzle manipulation states
+    let scanRevealed = false; // Level 1 hidden bridge
+    let level2SwitchActive = false; // Level 2 gravity switch
+    let level3Decrypted = false; // Level 3 laser gate
+    let laserFlickerTimer = 0;
+
+    // Decryption Riddle variables
+    let riddleAnswer = "CHMOD 777 137";
+    let riddleLabel = "Decrypt Code";
+
+    // -------------------------------------------------------------
+    // LEVEL ENGINE CREATOR
+    // -------------------------------------------------------------
+    function loadLevel(lvlNum) {
+      level = lvlNum;
+      scanRevealed = false;
+      level2SwitchActive = false;
+      level3Decrypted = false;
+      player.gravityDir = 1; // reset gravity
+      player.vx = 0;
+      player.vy = 0;
+      virusEnemies = [];
+      lasers = [];
+
+      // Clear input
+      document.getElementById('console-input').value = '';
+
+      // Initialize map grids
+      gridMap = Array(GRID_ROWS).fill().map(() => Array(GRID_COLS).fill(0));
+
+      // Standard border walls
+      for (let c = 0; c < GRID_COLS; c++) {
+        gridMap[0][c] = 1; // Top ceiling border
+        gridMap[GRID_ROWS - 1][c] = 1; // Bottom floor border
+      }
+      for (let r = 0; r < GRID_ROWS; r++) {
+        gridMap[r][0] = 1; // Left border
+        gridMap[r][GRID_COLS - 1] = 1; // Right border
+      }
+
+      if (level === 1) {
+        timer = 60;
+        player.x = 60;
+        player.y = 300;
+        flag.x = 510;
+        flag.y = 280;
+
+        // Big vertical wall in the middle blocking the direct path
+        // Column 7 (index 7), from row 3 to 8
+        for (let r = 2; r <= 8; r++) {
+          gridMap[r][7] = 1;
+        }
+
+        // Invisible blocks (revealed via SCAN) at rows 4 and 5, columns 4, 5, 6
+        // This bridges/creates stairs to go over the wall
+        gridMap[7][5] = 2;
+        gridMap[6][6] = 2;
+        gridMap[5][7] = 2; // path over the top
+
+        clearLogs();
+        logToTerminal("LOADED: LEVEL 1 - THE BASIC BAIT", "text-cyan");
+        logToTerminal("SYSTEM DIRECTIVE: Ambil bendera pisang di kanan.", "text-cyan");
+        logToTerminal("WARNING: Jalan terhalang dinding firewall tangguh.", "text-pink");
+        logToTerminal("HINT: Ketik 'nmap' di konsol untuk menganalisis kelemahan jaringan.", "text-yellow");
+
+      } else if (level === 2) {
+        timer = 75;
+        player.x = 60;
+        player.y = 300;
+        
+        // High platform at row 2, col 10-13 containing the flag
+        flag.x = 480;
+        flag.y = 80;
+
+        // Draw the platform where the flag sits
+        gridMap[3][10] = 1;
+        gridMap[3][11] = 1;
+        gridMap[3][12] = 1;
+        gridMap[3][13] = 1;
+
+        // Switch pad on the floor at column 4
+        // Grid cell coordinates: row 8, col 4
+        gridMap[8][4] = 3;
+
+        clearLogs();
+        logToTerminal("LOADED: LEVEL 2 - GLITCHY PHYSICS", "text-cyan");
+        logToTerminal("SYSTEM DIRECTIVE: Bendera berada di atas struktur tinggi.", "text-cyan");
+        logToTerminal("WARNING: Ketinggian melampaui kemampuan lompat normal.", "text-pink");
+        logToTerminal("HINT: Berdirilah di atas Switch Pad (Kuning) lalu ketik 'sudo su' untuk mendapatkan akses root gravitasi.", "text-yellow");
+
+      } else if (level === 3) {
+        timer = 90;
+        player.x = 60;
+        player.y = 300;
+        flag.x = 510;
+        flag.y = 280;
+
+        // Maze layout inside
+        // Column 5 blocks
+        for (let r = 1; r <= 7; r++) {
+          gridMap[r][5] = 1;
+        }
+        // Column 10 blocks (leaves row 1 open, row 6 open)
+        for (let r = 3; r <= 8; r++) {
+          gridMap[r][10] = 1;
+        }
+
+        // Add Laser gate blocking the flag (col 12, row 5-8)
+        for (let r = 4; r <= 8; r++) {
+          gridMap[r][12] = 4;
+        }
+
+        // Spawn Virus enemies (moving hazards)
+        // Virus 1: patrols column 3 (moving vertically)
+        virusEnemies.push({
+          x: 140, y: 150, radius: 12,
+          vy: 2.2, vx: 0,
+          minY: 60, maxY: 300
+        });
+
+        // Virus 2: patrols column 8 (moving vertically)
+        virusEnemies.push({
+          x: 340, y: 220, radius: 12,
+          vy: -2.6, vx: 0,
+          minY: 60, maxY: 320
+        });
+
+        // Decryption puzzle question setup
+        const val1 = 25;
+        const val2 = 4;
+        const addVal = 37;
+        const ans = (val1 * val2) + addVal; // 137
+        riddleAnswer = `CHMOD 777 ${ans}`;
+        riddleLabel = `25 * 4 + 37 = ?`;
+
+        clearLogs();
+        logToTerminal("LOADED: LEVEL 3 - THE FIREWALLED MAZE", "text-cyan");
+        logToTerminal("WARNING: Keamanan ketat. Virus patroli diaktifkan.", "text-pink");
+        logToTerminal(`DECRYPTION CHALLENGE: Pecahkan kunci dekripsi laser: ${riddleLabel}`, "text-yellow");
+        logToTerminal("HINT: Ketik 'chmod 777 [angka_jawaban]' untuk merubah izin akses gerbang laser.", "text-yellow");
+      }
+
+      document.getElementById('hud-level').textContent = `${level} / 3`;
+      document.getElementById('hud-time').textContent = `${timer}s`;
+    }
+
+    // -------------------------------------------------------------
+    // GAME PROCESS LOOP & STATE UPDATES
+    // -------------------------------------------------------------
+    function update(dt) {
+      if (gameState !== 'playing') return;
+
+      // 1. Apply gravity depending on direction
+      player.vy += 0.45 * player.gravityDir;
+
+      // 2. Horizontal speed calculations
+      let targetVx = 0;
+      if (keys['ArrowLeft'] || keys['KeyA']) {
+        targetVx = -player.speed;
+        player.lastDir = -1;
+      }
+      if (keys['ArrowRight'] || keys['KeyD']) {
+        targetVx = player.speed;
+        player.lastDir = 1;
+      }
+
+      // Smooth horizontal transitions
+      player.vx += (targetVx - player.vx) * 0.25;
+
+      // 3. Apply jump input (handles reverse gravity too!)
+      if ((keys['ArrowUp'] || keys['KeyW']) && player.onGround) {
+        player.vy = -player.jumpForce * player.gravityDir;
+        player.onGround = false;
+        sound.playJump();
+      }
+
+      // Move player step-by-step to handle grid wall collisions
+      player.x += player.vx;
+      handleWallCollisions('horizontal');
+
+      player.y += player.vy;
+      handleWallCollisions('vertical');
+
+      // 4. Flag collision check
+      if (checkOverlap(player, flag)) {
+        levelComplete();
+      }
+
+      // 5. Update Virus enemies and collision check
+      virusEnemies.forEach(v => {
+        v.y += v.vy;
+        if (v.y - v.radius <= v.minY || v.y + v.radius >= v.maxY) {
+          v.vy = -v.vy; // Bounce vertical patrols
+        }
+
+        // Circular overlap check
+        const dist = Math.hypot((player.x + player.width/2) - v.x, (player.y + player.height/2) - v.y);
+        if (dist < v.radius + player.width/2 - 2) {
+          handleHit();
+        }
+      });
+
+      // 6. Blink animations for Hacker eyes
+      player.blinkTimer++;
+      if (player.blinking && player.blinkTimer >= 10) {
+        player.blinking = false;
+        player.blinkTimer = 0;
+      } else if (!player.blinking && player.blinkTimer >= 150 + Math.random() * 120) {
+        player.blinking = true;
+        player.blinkTimer = 0;
+      }
+
+      // 7. Laser gate flicker effect
+      laserFlickerTimer += 0.2;
+    }
+
+    function checkOverlap(r1, r2) {
+      return r1.x < r2.x + r2.width &&
+             r1.x + r1.width > r2.x &&
+             r1.y < r2.y + r2.height &&
+             r1.y + r1.height > r2.y;
+    }
+
+    function handleHit() {
+      health--;
+      sound.playDamage();
+      updateHealthUI();
+
+      if (health <= 0) {
+        triggerGameOver("Koneksimu diblokir sepenuhnya oleh antivirus!");
+      } else {
+        logToTerminal("WARNING: TERDETEKSI VIRUS. MEMULIHKAN DARI CADANGAN DATA...", "text-pink");
+        // Reset player position safely to start
+        player.x = 60;
+        player.y = 300;
+        player.vx = 0;
+        player.vy = 0;
+      }
+    }
+
+    function updateHealthUI() {
+      let hearts = "";
+      for (let i = 0; i < health; i++) {
+        hearts += "❤";
+      }
+      for (let i = health; i < 3; i++) {
+        hearts += "🖤";
+      }
+      document.getElementById('hud-hp').textContent = hearts;
+    }
+
+    // -------------------------------------------------------------
+    // WALL COLLISION ENGINE
+    // -------------------------------------------------------------
+    function handleWallCollisions(direction) {
+      player.onGround = false;
+
+      // Check all grid block cells
+      for (let r = 0; r < GRID_ROWS; r++) {
+        for (let c = 0; c < GRID_COLS; c++) {
+          const type = gridMap[r][c];
+          if (type === 0) continue;
+          
+          // Skip drawing hidden blocks unless revealed in Level 1
+          if (type === 2 && !scanRevealed) continue;
+
+          // Skip laser gates if decrypted in Level 3
+          if (type === 4 && level3Decrypted) continue;
+
+          const blockX = c * CELL_SIZE;
+          const blockY = r * CELL_SIZE;
+
+          // Perform intersection check
+          if (player.x < blockX + CELL_SIZE &&
+              player.x + player.width > blockX &&
+              player.y < blockY + CELL_SIZE &&
+              player.y + player.height > blockY) {
+
+            // Damage player if walking into active lasers
+            if (type === 4 && !level3Decrypted) {
+              handleHit();
+              return;
+            }
+
+            if (direction === 'horizontal') {
+              if (player.vx > 0) {
+                player.x = blockX - player.width;
+              } else if (player.vx < 0) {
+                player.x = blockX + CELL_SIZE;
+              }
+              player.vx = 0;
+            } else {
+              if (player.vy > 0) {
+                player.y = blockY - player.height;
+                if (player.gravityDir === 1) player.onGround = true; // stand on floor
+              } else if (player.vy < 0) {
+                player.y = blockY + CELL_SIZE;
+                if (player.gravityDir === -1) player.onGround = true; // stand on ceiling
+              }
+              player.vy = 0;
+            }
+          }
+        }
+      }
+    }
+
+    // -------------------------------------------------------------
+    // COMMAND INTERPRETER CONSOLE
+    // -------------------------------------------------------------
+    function processCommand(cmdText) {
+      const parts = cmdText.toUpperCase().trim().split(/\s+/);
+      const command = parts[0];
+      const argument = parts[1] || "";
+      const arg2 = parts[2] || "";
+
+      logToTerminal(`&gt; ${cmdText}`, "text-green");
+
+      if (command === 'HELP') {
+        logToTerminal("======================================", "text-yellow");
+        logToTerminal("COMMAND LIST AVAILABLE:", "text-cyan");
+        logToTerminal("- HELP : Menampilkan bantuan konyol ini.", "text-yellow");
+        logToTerminal("- nmap : Memindai firewall di Level 1.", "text-yellow");
+        logToTerminal("- sudo su : Membalik gravitasi root di Level 2.", "text-yellow");
+        logToTerminal("- chmod 777 [kode] : Dekripsi gerbang laser di Level 3.", "text-yellow");
+        logToTerminal("======================================", "text-yellow");
+        return;
+      }
+
+      if (level === 1) {
+        if (command === 'NMAP') {
+          scanRevealed = true;
+          sound.playScan();
+          logToTerminal("STATUS: SCANNING NETWORK PORT...", "text-green");
+          logToTerminal("BENTUK BRIDGING HIDDEN TERDETEKSI! Jalur rahasia dibuka.", "text-green");
+          logToTerminal("Cobalah lompat melewati celah dinding sekarang.", "text-cyan");
+        } else {
+          logToTerminal(`ERROR: Command '${command}' unrecognized or invalid at this layer.`, "text-pink");
+        }
+      } 
+      
+      else if (level === 2) {
+        if (command === 'SUDO' && argument === 'SU') {
+          // Check if player stands on switch plate
+          const playerCol = Math.floor((player.x + player.width/2) / CELL_SIZE);
+          const playerRow = Math.floor((player.y + player.height/2) / CELL_SIZE);
+          
+          // Switch plate is at column 4, row 8
+          const standingOnSwitch = (playerCol === 4 && playerRow === 8) || (playerCol === 4 && playerRow === 7);
+
+          if (standingOnSwitch) {
+            player.gravityDir = -player.gravityDir;
+            sound.playFlip();
+            logToTerminal("GRAVITY SYSTEM DISTORTED! Membalikkan polaritas root.", "text-green");
+            logToTerminal(`GRAVITASI KINI DIALAHKAN KE: ${player.gravityDir === 1 ? 'BAWAH' : 'ATAS'}`, "text-cyan");
+          } else {
+            logToTerminal("ERROR: SYSTEM NOT ANCHORED TO POWER GRID.", "text-pink");
+            logToTerminal("Pergilah berdiri di atas tombol kuning (Switch Plate) terlebih dahulu!", "text-yellow");
+          }
+        } else {
+          logToTerminal(`ERROR: Command '${command}' unrecognized or invalid at this layer.`, "text-pink");
+        }
+      } 
+      
+      else if (level === 3) {
+        if (command === 'CHMOD') {
+          const attempt = `CHMOD ${argument} ${arg2}`;
+          if (attempt === riddleAnswer) {
+            level3Decrypted = true;
+            sound.playScan();
+            logToTerminal("DECRYPTION CRACKED. LASER GATES DEACTIVATED.", "text-green");
+            logToTerminal("Akses menuju bendera terbuka bebas! Cepat ambil!", "text-cyan");
+          } else {
+            logToTerminal("DECRYPTION FAILED: ACCESS DENIED.", "text-pink");
+            logToTerminal(`Riddle hint: Berapa nilai dari ${riddleLabel}?`, "text-yellow");
+          }
+        } else {
+          logToTerminal(`ERROR: Command '${command}' unrecognized. Gunakan 'chmod 777 [jawaban]'.`, "text-pink");
+        }
+      }
+    }
+
+    function logToTerminal(message, className = "") {
+      const consoleLog = document.getElementById('console-log-area');
+      const div = document.createElement('div');
+      div.className = `log-entry ${className}`;
+      div.innerHTML = message;
+      consoleLog.appendChild(div);
+      consoleLog.scrollTop = consoleLog.scrollHeight;
+    }
+
+    function clearLogs() {
+      const consoleLog = document.getElementById('console-log-area');
+      consoleLog.innerHTML = "";
+    }
+
+    // -------------------------------------------------------------
+    // LEVEL WIN / LEVEL PROGRESS / SCREENS
+    // -------------------------------------------------------------
+    function levelComplete() {
+      sound.playWin();
+      
+      if (level < 3) {
+        logToTerminal(`LEVEL ${level} COMPROMISED. BENDERA DIREBUT!`, "text-green");
+        level++;
+        loadLevel(level);
+      } else {
+        triggerVictory();
+      }
+    }
+
+    function triggerVictory() {
+      gameState = 'victory';
+      clearInterval(timerInterval);
+      sound.playWin();
+      document.getElementById('victory-overlay').style.display = 'flex';
+      document.getElementById('console-input').disabled = true;
+      logToTerminal("SYS_ACCESS_GRANTED: ALL LAYERS CRACKED!", "text-green");
+    }
+
+    function triggerGameOver(reason) {
+      gameState = 'gameover';
+      clearInterval(timerInterval);
+      sound.playLose();
+      document.getElementById('gameover-overlay').style.display = 'flex';
+      document.getElementById('gameover-msg').textContent = reason;
+      document.getElementById('console-input').disabled = true;
+    }
+
+    // -------------------------------------------------------------
+    // CANVAS RENDERING ENGINE
+    // -------------------------------------------------------------
+    function draw() {
+      // 1. Reset Canvas
+      ctx.fillStyle = '#0a0b10';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 2. Draw Digital Grid Network (faint cyan lines)
+      ctx.strokeStyle = 'rgba(0, 255, 204, 0.04)';
+      ctx.lineWidth = 1;
+      for (let c = 0; c <= GRID_COLS; c++) {
+        ctx.beginPath();
+        ctx.moveTo(c * CELL_SIZE, 0);
+        ctx.lineTo(c * CELL_SIZE, canvas.height);
+        ctx.stroke();
+      }
+      for (let r = 0; r <= GRID_ROWS; r++) {
+        ctx.beginPath();
+        ctx.moveTo(0, r * CELL_SIZE);
+        ctx.lineTo(canvas.width, r * CELL_SIZE);
+        ctx.stroke();
+      }
+
+      // 3. Draw Level map structures
+      for (let r = 0; r < GRID_ROWS; r++) {
+        for (let c = 0; c < GRID_COLS; c++) {
+          const type = gridMap[r][c];
+          const x = c * CELL_SIZE;
+          const y = r * CELL_SIZE;
+
+          if (type === 1) {
+            // Standard border walls (Neon block style)
+            ctx.fillStyle = '#1c1e2d';
+            ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+            ctx.strokeStyle = 'rgba(255, 0, 127, 0.6)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 2, y + 2, CELL_SIZE - 4, CELL_SIZE - 4);
+          } 
+          
+          else if (type === 2 && scanRevealed) {
+            // Level 1 Secret block (revealed as green neon grids)
+            ctx.fillStyle = 'rgba(57, 255, 20, 0.1)';
+            ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+            ctx.strokeStyle = 'var(--neon-green)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x + 3, y + 3, CELL_SIZE - 6, CELL_SIZE - 6);
+            
+            // Draw cross marker inside
+            ctx.beginPath();
+            ctx.moveTo(x + 8, y + 8);
+            ctx.lineTo(x + CELL_SIZE - 8, y + CELL_SIZE - 8);
+            ctx.stroke();
+          } 
+          
+          else if (type === 3) {
+            // Level 2 Switch Plate
+            ctx.fillStyle = '#1c1e2d';
+            ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+            
+            // Neon yellow border
+            ctx.strokeStyle = 'var(--neon-yellow)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 2, y + 2, CELL_SIZE - 4, CELL_SIZE - 4);
+            
+            // Inner plate
+            ctx.fillStyle = 'var(--neon-yellow)';
+            ctx.fillRect(x + 6, y + CELL_SIZE - 12, CELL_SIZE - 12, 8);
+          } 
+          
+          else if (type === 4 && !level3Decrypted) {
+            // Level 3 Laser fence (shimmering line)
+            if (Math.sin(laserFlickerTimer) > -0.7) {
+              ctx.strokeStyle = 'var(--neon-pink)';
+              ctx.lineWidth = 4;
+              ctx.shadowColor = 'var(--neon-pink)';
+              ctx.shadowBlur = 10;
+              
+              ctx.beginPath();
+              ctx.moveTo(x + CELL_SIZE/2, y);
+              ctx.lineTo(x + CELL_SIZE/2, y + CELL_SIZE);
+              ctx.stroke();
+              
+              ctx.shadowBlur = 0; // reset
+            }
+          }
+        }
+      }
+
+      // 4. Draw Switch Pad highlight when player stands on it (Level 2)
+      if (level === 2) {
+        // Draw standard helper text on screen
+        ctx.fillStyle = '#777a90';
+        ctx.font = '10px monospace';
+        ctx.fillText("ROOT AUTH CELL", 160, 312);
+      }
+
+      // 5. Draw Wavy Flag object (Banana/Flag visual)
+      drawFlag();
+
+      // 6. Draw Virus Enemies (Level 3)
+      ctx.shadowBlur = 0;
+      virusEnemies.forEach(v => {
+        ctx.fillStyle = 'var(--neon-pink)';
+        ctx.shadowColor = 'var(--neon-pink)';
+        ctx.shadowBlur = 8;
+        
+        ctx.beginPath();
+        ctx.arc(v.x, v.y, v.radius, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Draw spikes
+        ctx.strokeStyle = 'var(--neon-pink)';
+        ctx.lineWidth = 2;
+        for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+          ctx.beginPath();
+          ctx.moveTo(v.x, v.y);
+          ctx.lineTo(v.x + Math.cos(a) * (v.radius + 6), v.y + Math.sin(a) * (v.radius + 6));
+          ctx.stroke();
+        }
+        
+        // Angry core eye
+        ctx.fillStyle = '#0a0b10';
+        ctx.beginPath();
+        ctx.arc(v.x, v.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        
+        ctx.shadowBlur = 0;
+      });
+
+      // 7. Draw Player "The Noob Hacker"
+      drawPlayer();
+    }
+
+    function drawFlag() {
+      flag.waveTimer += 0.08;
+      const x = flag.x;
+      const y = flag.y;
+      
+      ctx.save();
+      ctx.shadowColor = 'var(--neon-yellow)';
+      ctx.shadowBlur = 8;
+      
+      // Draw flag stand pole
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x + 5, y + flag.height);
+      ctx.lineTo(x + 5, y);
+      ctx.stroke();
+
+      // Wavy comic flag body (draw banner)
+      const wave = Math.sin(flag.waveTimer) * 4;
+      ctx.fillStyle = 'var(--neon-yellow)';
+      ctx.beginPath();
+      ctx.moveTo(x + 5, y);
+      ctx.quadraticCurveTo(x + 15, y - 5 + wave, x + 28, y + wave);
+      ctx.lineTo(x + 28, y + 15 + wave);
+      ctx.quadraticCurveTo(x + 15, y + 10 + wave, x + 5, y + 15);
+      ctx.closePath();
+      ctx.fill();
+
+      // Write text on flag
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 8px Arial';
+      ctx.fillText("FLAG", x + 8, y + 10 + wave);
+
+      ctx.restore();
+    }
+
+    function drawPlayer() {
+      const px = player.x;
+      const py = player.y;
+      
+      ctx.save();
+      // Draw body (Green Square)
+      ctx.fillStyle = 'var(--neon-green)';
+      ctx.shadowColor = 'var(--neon-green)';
+      ctx.shadowBlur = 12;
+      ctx.fillRect(px, py, player.width, player.height);
+
+      // Red hacker headband tie
+      ctx.fillStyle = 'var(--neon-pink)';
+      ctx.shadowBlur = 0;
+      ctx.fillRect(px - 3, py + 4, player.width + 6, 4); // main band
+      // headband tail
+      ctx.beginPath();
+      ctx.moveTo(px - 1, py + 8);
+      ctx.lineTo(px - 5, py + 14);
+      ctx.lineTo(px - 2, py + 8);
+      ctx.closePath();
+      ctx.fill();
+
+      // Draw eyes (responsive to movement direction)
+      const eyeOffset = player.lastDir * 3;
+      
+      ctx.fillStyle = '#ffffff';
+      if (player.blinking) {
+        // Blinking state (draw flat lines)
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(px + 6 + eyeOffset, py + 12);
+        ctx.lineTo(px + 10 + eyeOffset, py + 12);
+        ctx.moveTo(px + 14 + eyeOffset, py + 12);
+        ctx.lineTo(px + 18 + eyeOffset, py + 12);
+        ctx.stroke();
+      } else {
+        // Open eyes circles
+        ctx.beginPath();
+        ctx.arc(px + 8 + eyeOffset, py + 12, 3.5, 0, Math.PI * 2);
+        ctx.arc(px + 16 + eyeOffset, py + 12, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Pupils looking at direction
+        ctx.fillStyle = '#000000';
+        ctx.beginPath();
+        ctx.arc(px + 8 + eyeOffset + (player.lastDir * 1), py + 12, 1.5, 0, Math.PI * 2);
+        ctx.arc(px + 16 + eyeOffset + (player.lastDir * 1), py + 12, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    // -------------------------------------------------------------
+    // GAME LOOPS & RUNNERS
+    // -------------------------------------------------------------
+    let lastTime = 0;
+    function mainLoop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dt = timestamp - lastTime;
+      lastTime = timestamp;
+
+      update(dt);
+      draw();
+
+      requestAnimationFrame(mainLoop);
+    }
+
+    // -------------------------------------------------------------
+    // KEYBOARD INPUT INTERCEPTORS
+    // -------------------------------------------------------------
+    window.addEventListener('keydown', (e) => {
+      // Prevent scrolling when using arrow keys inside game
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && document.activeElement !== document.getElementById('console-input')) {
+        e.preventDefault();
+      }
+      
+      keys[e.code] = true;
+
+      // Blur terminal focus when pressing Escape
+      if (e.code === 'Escape') {
+        document.getElementById('console-input').blur();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    // Console command prompt submit handler
+    document.getElementById('console-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const input = e.target.value;
+        if (input.trim().length > 0) {
+          processCommand(input);
+          e.target.value = ''; // clear field
+        }
+      }
+    });
+
+    // -------------------------------------------------------------
+    // TIMERS & TRIGGERS
+    // -------------------------------------------------------------
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      
+      timerInterval = setInterval(() => {
+        if (gameState !== 'playing') return;
+        timer--;
+        document.getElementById('hud-time').textContent = `${timer}s`;
+
+        if (timer <= 0) {
+          triggerGameOver("Waktu habis! Sesi peretasanmu terputus.");
+        }
+      }, 1000);
+    }
+
+    // Bind Buttons
+    document.getElementById('btn-start').addEventListener('click', () => {
+      sound.init();
+      document.getElementById('start-overlay').style.display = 'none';
+      document.getElementById('console-input').disabled = false;
+      gameState = 'playing';
+      health = 3;
+      updateHealthUI();
+      loadLevel(1);
+      startTimer();
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      document.getElementById('gameover-overlay').style.display = 'none';
+      document.getElementById('console-input').disabled = false;
+      gameState = 'playing';
+      health = 3;
+      updateHealthUI();
+      loadLevel(1);
+      startTimer();
+    });
+
+    document.getElementById('btn-play-again').addEventListener('click', () => {
+      document.getElementById('victory-overlay').style.display = 'none';
+      document.getElementById('console-input').disabled = false;
+      gameState = 'playing';
+      health = 3;
+      updateHealthUI();
+      loadLevel(1);
+      startTimer();
+    });
+
+    // Start request animation loops
+    requestAnimationFrame(mainLoop);
+
+  </script>
+</body>
+</html>
